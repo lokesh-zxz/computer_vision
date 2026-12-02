@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Real-Time Multimodal Hand Gesture Recognition and Context-Aware Speech Synthesis using Hybrid Computer Vision on Commodity Hardware." />
+  <title>Multimodal Gesture Recognition &amp; Speech Synthesis</title>
+
+  <!-- External CDN Libraries (Zero Hardware / Zero Install Friction) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <!-- Glassmorphic Design System -->
+  <link rel="stylesheet" href="css/antigravity.css" />
+</head>
+<body class="theme-conversational">
+
+  <!-- Ambient Perspective Grid -->
+  <div class="spatial-grid-overlay" aria-hidden="true"></div>
+
+  <!-- Primary App Layout -->
+  <div id="app-container">
+
+    <!-- Top Spatial Navigation HUD -->
+    <header class="hud-header">
+      <div class="brand-section">
+        <div class="brand-icon-orb" id="brand-orb" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2"/>
+            <path d="M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2"/>
+            <path d="M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8"/>
+            <path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">MULTIMODAL CV STUDIO</h1>
+          <div class="brand-subrow">
+            <span class="brand-badge">Commodity Edge AI</span>
+            <span class="brand-edition">Zero-Hardware Edition</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Real-Time Performance & Calibration Metrics -->
+      <div class="hud-metrics">
+        <div class="metric-pill" id="metric-status-pill" aria-live="polite">
+          <div class="metric-dot pulse" id="system-status-dot"></div>
+          <span class="metric-label">MODE:</span>
+          <span class="metric-val" id="hud-system-status">INITIALIZING</span>
+        </div>
+
+        <div class="metric-pill" id="metric-fps-pill">
+          <span class="metric-label">FPS:</span>
+          <span class="metric-val tabular" id="hud-fps">-- FPS</span>
+        </div>
+
+        <div class="metric-pill" id="metric-latency-pill">
+          <span class="metric-label">LATENCY:</span>
+          <span class="metric-val tabular" id="hud-latency" style="color:var(--accent-primary);">-- ms</span>
+        </div>
+
+        <button type="button" class="action-btn calibration-trigger" id="btn-open-calibration">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"/>
+            <circle cx="12" cy="12" r="3"/>
+            <line x1="12" y1="2" x2="12" y2="5"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+            <line x1="2" y1="12" x2="5" y2="12"/>
+            <line x1="19" y1="12" x2="22" y2="12"/>
+          </svg>
+          <span id="btn-calibration-label">Calibrate Sensor</span>
+          <span class="calib-status-chip" id="calib-status-chip">DEFAULT</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 3-Column Spatial Workspace -->
+    <main class="spatial-workspace">
+
+      <!-- LEFT COLUMN: Skeletal Telemetry & Gesture Catalog -->
+      <aside class="glass-panel" id="panel-telemetry" aria-label="Skeletal Telemetry and Gesture Dictionary">
+        <div class="panel-header">
+          <div class="panel-title">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+            </svg>
+            <span>Skeletal Telemetry</span>
+          </div>
+          <span class="brand-badge panel-tag">Module 1 &amp; 2</span>
+        </div>
+
+        <div class="panel-content">
+          <!-- 3D Node Coordinates -->
+          <div class="telemetry-grid">
+            <div class="telemetry-node">
+              <span class="node-title">WRIST (X, Y, Z)</span>
+              <span class="node-coords tabular" id="wrist-coords">0.00, 0.00, 0.00</span>
+            </div>
+            <div class="telemetry-node">
+              <span class="node-title">INDEX TIP (X, Y, Z)</span>
+              <span class="node-coords tabular" id="index-coords">0.00, 0.00, 0.00</span>
+            </div>
+          </div>
+
+          <!-- Motion Energy Vector -->
+          <div class="motion-energy-card">
+            <div class="motion-energy-header">
+              <span class="motion-energy-label">Kinematic Energy:</span>
+              <span id="motion-energy-val" class="motion-energy-value">Idle</span>
+            </div>
+            <div class="bar-track" role="progressbar" aria-label="Kinematic Energy" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="bar-fill" id="motion-energy-fill" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- Interactive Gesture Catalog -->
+          <div class="section-subhead">
+            <h2 class="section-title">Gesture Dictionary</h2>
+            <span class="section-hint">Click to Test</span>
+          </div>
+
+          <div class="gesture-guide-list" id="gesture-guide">
+            <button type="button" class="guide-item" data-token="OPEN_PALM" id="guide-open-palm">
+              <span class="guide-gesture-name"><span class="guide-icon" aria-hidden="true">✋</span> <span>Open Palm</span></span>
+              <span class="guide-action">Hold 1.5s to Calibrate</span>
+            </button>
+            <button type="button" class="guide-item" data-token="THUMBS_UP" id="guide-thumbs-up">
+              <span class="guide-gesture-name"><span class="guide-icon" aria-hidden="true">👍</span> <span>Thumbs Up</span></span>
+              <span class="guide-action">"Yes, I agree."</span>
+            </button>
+            <button type="button" class="guide-item" data-token="THUMBS_DOWN" id="guide-thumbs-down">
+              <span class="guide-gesture-name"><span class="guide-icon" aria-hidden="true">👎</span> <span>Thumbs Down</span></span>
+              <span class="guide-action">"No, disagree."</span>
+            </button>
+            <button type="button" class="guide-item" data-token="PEACE_V" id="guide-peace">
+              <span class="guide-gesture-name"><span class="guide-icon" aria-hidden="true">✌️</span> <span>Peace / Two</span></span>
+              <span class="guide-action">"Peace &amp; victory."</span>
+            </button>
+            <button type="button" class="guide-item" data-token="POINTING" id="guide-pointing">
+              <span class="guide-gesture-name"><span class="guide-icon" aria-hidden="true">☝️</span> <span>Pointing</span></span>
+              <span class="guide-action">"Look over there."</span>
+            </button>
+            <button type="button" class="guide-item" data-token="OK_SIGN" id="guide-ok">
+              <span class="guide-gesture-name"><span class="guide-icon" aria-hidden="true">👌</span> <span>OK Sign</span></span>
+              <span class="guide-action">"Everything is smooth."</span>
+            </button>
+            <button type="button" class="guide-item" data-token="ROCK_ON" id="guide-rock">
+              <span class="guide-gesture-name"><span class="guide-icon" aria-hidden="true">🤘</span> <span>Rock On</span></span>
+              <span class="guide-action">"Awesome! Great work."</span>
+            </button>
+            <button type="button" class="guide-item" data-token="WAVE_HELLO" id="guide-wave">
+              <span class="guide-gesture-name"><span class="guide-icon" aria-hidden="true">👋</span> <span>Wave Hand</span></span>
+              <span class="guide-action">"Hello! Good to meet."</span>
+            </button>
+            <button type="button" class="guide-item" data-token="FIST" id="guide-fist">
+              <span class="guide-gesture-name"><span class="guide-icon" aria-hidden="true">✊</span> <span>Closed Fist</span></span>
+              <span class="guide-action">"Emergency Stop!"</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- CENTER COLUMN: Three.js 3D Spatial Holographic Hand Viewport -->
+      <section class="center-viewport" id="spatial-viewport" aria-label="3D Hand Tracking Viewport">
+
+        <!-- Three.js 3D WebGL Canvas Layer -->
+        <div id="three-canvas-container"></div>
+
+        <!-- Haptic Acoustic Shockwave Container -->
+        <div class="ripple-container" id="ripple-container" aria-hidden="true"></div>
+
+        <!-- Picture-In-Picture Webcam Feed & 2D Tracker Overlay -->
+        <div class="pip-webcam-card" id="pip-card">
+          <video id="webcam-video" playsinline muted autoplay></video>
+          <canvas id="canvas-2d-overlay" width="160" height="120"></canvas>
+          <span class="pip-badge" id="pip-mode-badge">INITIALIZING</span>
+        </div>
+
+        <!-- Non-blocking Toast Feedback Banner -->
+        <div class="viewport-toast" id="viewport-toast" role="status" aria-live="polite"></div>
+
+        <!-- Floating Gesture HUD Overlay -->
+        <div class="gesture-hud-overlay" id="gesture-hud" aria-live="polite">
+          <div class="gesture-icon-ring" id="active-gesture-icon" aria-hidden="true">✋</div>
+          <div class="gesture-info-text">
+            <span class="gesture-label-subtitle" id="active-gesture-subtitle">REGISTERED GESTURE</span>
+            <span class="gesture-name-main" id="active-gesture-name">Awaiting Hand...</span>
+          </div>
+
+          <div class="confidence-gauge-container">
+            <div class="confidence-track">
+              <div class="confidence-fill" id="confidence-fill-bar"></div>
+            </div>
+            <span id="confidence-percentage" class="tabular" style="color:var(--text-high); font-weight:700;">--%</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: Context-Aware Speech & Touchless NLP -->
+      <aside class="glass-panel" id="panel-speech" aria-label="Speech Synthesis and Touchless Controls">
+        <div class="panel-header">
+          <div class="panel-title">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
+            </svg>
+            <span>Speech Synthesis &amp; NLP</span>
+          </div>
+          <span class="brand-badge panel-tag">Module 4 &amp; 5</span>
+        </div>
+
+        <div class="panel-content">
+          <!-- Live Speech Bubble (Constrained & Scroll-safe) -->
+          <div class="speech-live-box">
+            <div class="speech-box-top">
+              <span class="speech-sentiment-badge" id="sentiment-badge">CONVERSATIONAL</span>
+              <span class="speech-tts-tag">Real-time TTS</span>
+            </div>
+
+            <div class="speech-transcription-text" id="speech-transcription" aria-live="polite">
+              "Show a gesture or hold Open Palm 1.5s to calibrate..."
+            </div>
+
+            <!-- Dynamic Audio Wave Visualizer -->
+            <div class="audio-wave-visualizer" id="wave-visualizer" aria-hidden="true">
+              <div class="wave-bar" style="animation-delay: 0.1s;"></div>
+              <div class="wave-bar" style="animation-delay: 0.2s;"></div>
+              <div class="wave-bar" style="animation-delay: 0.05s;"></div>
+              <div class="wave-bar" style="animation-delay: 0.3s;"></div>
+              <div class="wave-bar" style="animation-delay: 0.15s;"></div>
+              <div class="wave-bar" style="animation-delay: 0.25s;"></div>
+              <div class="wave-bar" style="animation-delay: 0.1s;"></div>
+              <div class="wave-bar" style="animation-delay: 0.35s;"></div>
+              <div class="wave-bar" style="animation-delay: 0.08s;"></div>
+              <div class="wave-bar" style="animation-delay: 0.22s;"></div>
+            </div>
+          </div>
+
+          <!-- Zero-Click Touchless Actions -->
+          <div class="section-subhead">
+            <h2 class="section-title">Touchless Controls</h2>
+            <span class="section-hint" id="calibration-hold-pct">Ready</span>
+          </div>
+
+          <div class="touchless-commands-list">
+            <div class="touchless-command-card" id="card-calibrate">
+              <div class="command-progress-ring">
+                <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+                  <circle cx="16" cy="16" r="14"></circle>
+                  <circle cx="16" cy="16" r="14" class="progress-value" id="calibrate-progress-ring"></circle>
+                </svg>
+              </div>
+              <div class="command-details">
+                <span class="command-name">Hold Open Palm (1.5s)</span>
+                <span class="command-desc">Calibrates spatial baseline &amp; noise floor</span>
+              </div>
+            </div>
+
+            <div class="touchless-command-card" id="card-clear">
+              <div class="command-icon-box" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="19" y1="12" x2="5" y2="12"/>
+                  <polyline points="12 19 5 12 12 5"/>
+                </svg>
+              </div>
+              <div class="command-details">
+                <span class="command-name">Swipe Left</span>
+                <span class="command-desc">Clear current phrase buffer</span>
+              </div>
+            </div>
+
+            <div class="touchless-command-card" id="card-speak">
+              <div class="command-icon-box" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="5" y1="12" x2="19" y2="12"/>
+                  <polyline points="12 5 19 12 12 19"/>
+                </svg>
+              </div>
+              <div class="command-details">
+                <span class="command-name">Swipe Right</span>
+                <span class="command-desc">Force speak accumulated phrase</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Transcript History Log -->
+          <div class="section-subhead">
+            <h2 class="section-title">Vocalized Transcript</h2>
+            <span class="section-hint">Live Feed</span>
+          </div>
+
+          <div class="transcript-history-container" id="history-list">
+            <div class="history-empty-state" id="history-empty-state">
+              No vocalized phrases yet. Perform a gesture or click one in the dictionary.
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Bottom Spatial Control Strip -->
+    <footer class="spatial-footer-controls">
+      <div class="controls-left">
+        <button type="button" class="action-btn primary" id="btn-toggle-cam">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M23 7l-7 5 7 5V7z"/>
+            <rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+          </svg>
+          <span id="btn-cam-label">Start Camera</span>
+        </button>
+        <select class="camera-select" id="camera-device-select" aria-label="Select laptop or USB camera">
+          <option value="">Auto Laptop Camera</option>
+        </select>
+        <button type="button" class="action-btn" id="btn-load-video">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <span>Load Video</span>
+        </button>
+        <input type="file" id="input-video-file" accept="video/*" hidden />
+        <button type="button" class="action-btn" id="btn-toggle-sim">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+          <span id="btn-sim-label">Interactive Demo Mode</span>
+        </button>
+        <button type="button" class="action-btn active" id="btn-toggle-audio" aria-pressed="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+          </svg>
+          <span id="btn-audio-label">Audio Chime Active</span>
+        </button>
+      </div>
+
+      <div class="controls-right">
+        <button type="button" class="action-btn" id="btn-clear-transcription">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+          </svg>
+          <span>Clear Buffer</span>
+        </button>
+        <button type="button" class="action-btn" id="btn-force-speech">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span>Vocalize Now</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Calibration Wizard Modal -->
+  <div class="modal-overlay" id="modal-calibration" role="dialog" aria-modal="true" aria-labelledby="modal-calib-title">
+    <div class="modal-dialog">
+      <div class="modal-header-row">
+        <div>
+          <span class="modal-eyebrow">COMPUTER VISION CALIBRATION</span>
+          <h2 class="modal-title" id="modal-calib-title">Touchless Spatial Calibration</h2>
+        </div>
+        <button type="button" class="modal-close-x" id="btn-x-modal" aria-label="Close calibration modal">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <p class="modal-desc">
+        Samples 3D hand landmarks over 1.5 seconds to adapt extension ratios, pinch aperture, depth baseline, and One-Euro filter cutoff to your camera noise floor.
+      </p>
+
+      <div class="step-card">
+        <div class="calib-step-top">
+          <span class="calib-step-label" id="modal-calib-step-label">STEP 1 OF 2: OPEN PALM SAMPLING</span>
+          <span class="calib-step-pct tabular" id="modal-calib-progress-text">0%</span>
+        </div>
+        <span class="calib-instruction" id="modal-calib-instruction">
+          Hold an Open Palm steady in front of the sensor, or click "Capture Baseline" below.
+        </span>
+        <div class="bar-track">
+          <div class="bar-fill" id="modal-calib-progress-bar" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <!-- Real Computed CV Parameters -->
+      <div class="calib-metrics-grid" id="modal-calib-metrics">
+        <div class="calib-metric-cell">
+          <span class="node-title">EXTENSION RATIO</span>
+          <span class="node-coords tabular" id="calib-val-ext">1.16</span>
+        </div>
+        <div class="calib-metric-cell">
+          <span class="node-title">PINCH APERTURE</span>
+          <span class="node-coords tabular" id="calib-val-pinch">0.24</span>
+        </div>
+        <div class="calib-metric-cell">
+          <span class="node-title">NOISE FLOOR (σ)</span>
+          <span class="node-coords tabular" id="calib-val-noise">0.0080</span>
+        </div>
+        <div class="calib-metric-cell">
+          <span class="node-title">FILTER CUTOFF (Hz)</span>
+          <span class="node-coords tabular" id="calib-val-cutoff">1.60</span>
+        </div>
+      </div>
+
+      <div class="modal-footer-actions">
+        <button type="button" class="action-btn" id="btn-reset-calibration">Reset Defaults</button>
+        <button type="button" class="action-btn" id="btn-run-calibration">Capture Baseline (1.5s)</button>
+        <button type="button" class="action-btn primary" id="btn-close-modal">Apply &amp; Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Master JavaScript Application -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
